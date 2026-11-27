@@ -53,6 +53,28 @@ def _money(value):
     return str(Decimal(str(value)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP))
 
 
+def _display_rate(value):
+    """Display a money rate with up to two decimals, leaving calculations untouched."""
+    if value is None or str(value).strip() == '':
+        return ''
+    amount = Decimal(str(value).strip()).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    return format(amount, '.0f') if amount == amount.to_integral_value() else format(amount, '.2f')
+
+
+def _display_stop_rates(result):
+    """Format new and pre-existing tiered result JSON for the Excel report."""
+    fields = ('first_stop_rate', 'second_stop_rate', 'subsequent_stop_rate')
+    if all(result.get(name) is not None for name in fields):
+        return ' / '.join(_display_rate(result[name]) for name in fields)
+    raw = result.get('stop_rate', '')
+    if not raw:
+        return ''
+    try:
+        return ' / '.join(_display_rate(v) for v in str(raw).split('/'))
+    except (InvalidOperation, ValueError):
+        return str(raw)
+
+
 def _decimal(value, max_value='10000'):
     try:
         d = Decimal(str(value))
@@ -186,7 +208,7 @@ def get_results():
                          first_name=x.get('driver_firstname',''),last_name=x.get('driver_lastname',''),
                          job_refs=', '.join(x.get('job_refs',[])),viewings=x.get('viewing_count',0),
                          miles=x.get('total_miles',''),mileage_rate=x.get('mileage_rate',''),
-                         mileage_payment=x.get('mileage_payment',''),stop_rate=x.get('stop_rate',''),
+                         mileage_payment=x.get('mileage_payment',''),stop_rate=_display_stop_rates(x),
                          stop_payment=x.get('stop_payment',''),total_payment=x.get('total_payment',''),
                          status=r['status'],note=x.get('note','')))
     if request.args.get('format')=='tsv':
@@ -297,7 +319,7 @@ def calculate_day(day,api_key):
                     'job_refs':job_refs,'viewing_count':len(points),'postcodes':points,
                     'home_postcode':home or None,'legs':legs,
                     'total_miles':str(miles) if miles is not None else None,
-                    'mileage_rate':str(mr),'stop_rate':f'{sr1} / {sr2} / {sr3}',
+                    'mileage_rate':str(mr),'stop_rate':' / '.join(_display_rate(rate) for rate in rates),
                      'first_stop_rate':str(sr1),'second_stop_rate':str(sr2),'subsequent_stop_rate':str(sr3),
                     'mileage_payment':str(mp) if mp is not None else None,
                     'stop_payment':str(sp),'total_payment':str(mp+sp) if mp is not None else None,

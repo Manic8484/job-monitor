@@ -82,7 +82,7 @@ def _tsv(rows, columns):
         for col in columns:
             val = row.get(col)
             s = '' if val is None else str(val).replace('\t', ' ').replace('\r', ' ').replace('\n', ' ')
-            if s.startswith(('=', '+', '-', '@')) and not (col in {'mileage_rate_override','stop_rate_override','mileage_rate','stop_rate','miles','mileage_payment','stop_payment','total_payment','viewings'}):
+            if s.startswith(('=', '+', '-', '@')) and col not in {'mileage_rate_override','first_stop_rate_override','second_stop_rate_override','subsequent_stop_rate_override','mileage_rate','first_stop_rate','second_stop_rate','subsequent_stop_rate','miles','mileage_payment','stop_payment','total_payment','viewings'}:
                 s = "'" + s
             values.append(s)
         writer.writerow(values)
@@ -92,26 +92,26 @@ def _tsv(rows, columns):
 @BLUEPRINT.get('/agents')
 def agents():
     with _conn() as conn, conn.cursor() as cur:
-        cur.execute('SELECT mileage_rate,stop_rate FROM public.viewing_mileage_settings WHERE singleton=true')
+        cur.execute('SELECT mileage_rate,first_stop_rate,second_stop_rate,subsequent_stop_rate FROM public.viewing_mileage_settings WHERE singleton=true')
         settings = cur.fetchone()
         cur.execute('''SELECT driver_reference,driver_firstname,driver_lastname,driver_callsign,
-                           home_postcode,mileage_rate_override,stop_rate_override,is_active
+                           home_postcode,mileage_rate_override,first_stop_rate_override,second_stop_rate_override,subsequent_stop_rate_override,is_active
                        FROM public.viewing_agents
                        ORDER BY driver_lastname NULLS LAST,driver_firstname NULLS LAST,driver_reference''')
         result = cur.fetchall()
     if request.args.get('format') == 'tsv':
         return _tsv(result, ['driver_reference','driver_firstname','driver_lastname','driver_callsign',
-                             'home_postcode','mileage_rate_override','stop_rate_override','is_active'])
+                             'home_postcode','mileage_rate_override','first_stop_rate_override','second_stop_rate_override','subsequent_stop_rate_override','is_active'])
     return jsonify({'defaults': {k: str(v) for k, v in settings.items()}, 'agents': [dict(r) for r in result]})
 
 
 @BLUEPRINT.get('/settings')
 def settings():
     with _conn() as conn, conn.cursor() as cur:
-        cur.execute('SELECT mileage_rate,stop_rate FROM public.viewing_mileage_settings WHERE singleton=true')
+        cur.execute('SELECT mileage_rate,first_stop_rate,second_stop_rate,subsequent_stop_rate FROM public.viewing_mileage_settings WHERE singleton=true')
         r = cur.fetchone()
     if request.args.get('format') == 'tsv':
-        return _tsv([r], ['mileage_rate', 'stop_rate'])
+        return _tsv([r], ['mileage_rate', 'first_stop_rate', 'second_stop_rate', 'subsequent_stop_rate'])
     return jsonify({k:str(v) for k,v in r.items()})
 
 
@@ -120,13 +120,15 @@ def save_settings():
     payload = request.get_json(silent=True) or {}
     try:
         mileage = _decimal(payload['mileage_rate'], '50')
-        stop = _decimal(payload['stop_rate'], '10000')
+        first = _decimal(payload['first_stop_rate'], '10000')
+        second = _decimal(payload['second_stop_rate'], '10000')
+        subsequent = _decimal(payload['subsequent_stop_rate'], '10000')
     except (KeyError, ValueError) as exc:
         return jsonify({'error': str(exc)}), 400
     with _conn() as conn, conn.cursor() as cur:
         cur.execute('''UPDATE public.viewing_mileage_settings
-                       SET mileage_rate=%s,stop_rate=%s,updated_at=now()
-                       WHERE singleton=true''', (mileage,stop))
+                       SET mileage_rate=%s,first_stop_rate=%s,second_stop_rate=%s,subsequent_stop_rate=%s,updated_at=now()
+                       WHERE singleton=true''', (mileage,first,second,subsequent))
     return jsonify({'ok':True})
 
 
@@ -138,7 +140,9 @@ def save_agent(driver_reference):
     try:
         home = _postcode(payload.get('home_postcode'))
         mileage = None if payload.get('mileage_rate_override') in ('',None) else _decimal(payload['mileage_rate_override'],'50')
-        stop = None if payload.get('stop_rate_override') in ('',None) else _decimal(payload['stop_rate_override'],'10000')
+        first = None if payload.get('first_stop_rate_override') in ('',None) else _decimal(payload['first_stop_rate_override'],'10000')
+        second = None if payload.get('second_stop_rate_override') in ('',None) else _decimal(payload['second_stop_rate_override'],'10000')
+        subsequent = None if payload.get('subsequent_stop_rate_override') in ('',None) else _decimal(payload['subsequent_stop_rate_override'],'10000')
     except ValueError as exc:
         return jsonify({'error': str(exc)}),400
     active = payload.get('is_active',True)
@@ -146,10 +150,10 @@ def save_agent(driver_reference):
         return jsonify({'error':'is_active must be boolean'}),400
     with _conn() as conn, conn.cursor() as cur:
         cur.execute('''UPDATE public.viewing_agents
-                       SET home_postcode=%s,mileage_rate_override=%s,stop_rate_override=%s,
+                       SET home_postcode=%s,mileage_rate_override=%s,first_stop_rate_override=%s,second_stop_rate_override=%s,subsequent_stop_rate_override=%s,
                            is_active=%s,updated_at=now()
                        WHERE driver_reference=%s RETURNING driver_reference''',
-                    (home or None,mileage,stop,active,driver_reference))
+                    (home or None,mileage,first,second,subsequent,active,driver_reference))
         if cur.fetchone() is None:
             return jsonify({'error':'unknown driver reference - await Freedom ingest'}),404
     return jsonify({'ok':True,'driver_reference':driver_reference})
@@ -229,7 +233,7 @@ def calculate_day(day,api_key):
     """Calculate all VSP2 agents on a date. Approved results are never overwritten."""
     with _conn() as conn, conn.cursor() as cur:
         raw=_candidate_jobs(cur,day)
-        cur.execute('SELECT mileage_rate,stop_rate FROM public.viewing_mileage_settings WHERE singleton=true')
+        cur.execute('SELECT mileage_rate,first_stop_rate,second_stop_rate,subsequent_stop_rate FROM public.viewing_mileage_settings WHERE singleton=true')
         default=cur.fetchone()
         cur.execute('SELECT * FROM public.viewing_agents')
         agent_map={r['driver_reference']:r for r in cur.fetchall()}
@@ -270,7 +274,11 @@ def calculate_day(day,api_key):
             if not all(points):missing.append('viewing postcode missing')
             if not api_key:missing.append('Google Maps API key missing')
             mr=Decimal(str(agent['mileage_rate_override'] if agent and agent['mileage_rate_override'] is not None else default['mileage_rate']))
-            sr=Decimal(str(agent['stop_rate_override'] if agent and agent['stop_rate_override'] is not None else default['stop_rate']))
+            rates = [
+                Decimal(str(agent[field+'_override'] if agent and agent[field+'_override'] is not None else default[field]))
+                for field in ('first_stop_rate','second_stop_rate','subsequent_stop_rate')
+            ]
+            sr1,sr2,sr3=rates
             legs=[];total=Decimal(0)
             if not missing:
                 route=[home]+points+[home]
@@ -283,12 +291,14 @@ def calculate_day(day,api_key):
                     missing.append(str(exc))
             miles=total.quantize(Decimal('0.1'),rounding=ROUND_HALF_UP) if not missing else None
             mp=(miles*mr).quantize(Decimal('0.01'),rounding=ROUND_HALF_UP) if miles is not None else None
-            sp=(Decimal(len(points))*sr).quantize(Decimal('0.01'),rounding=ROUND_HALF_UP)
+            n=len(points)
+            sp=((sr1 if n>=1 else Decimal(0)) + (sr2 if n>=2 else Decimal(0)) + sr3*max(0,n-2)).quantize(Decimal('0.01'),rounding=ROUND_HALF_UP)
             result={'driver_reference':ref,'driver_firstname':first,'driver_lastname':last,
                     'job_refs':job_refs,'viewing_count':len(points),'postcodes':points,
                     'home_postcode':home or None,'legs':legs,
                     'total_miles':str(miles) if miles is not None else None,
-                    'mileage_rate':str(mr),'stop_rate':str(sr),
+                    'mileage_rate':str(mr),'stop_rate':f'{sr1} / {sr2} / {sr3}',
+                     'first_stop_rate':str(sr1),'second_stop_rate':str(sr2),'subsequent_stop_rate':str(sr3),
                     'mileage_payment':str(mp) if mp is not None else None,
                     'stop_payment':str(sp),'total_payment':str(mp+sp) if mp is not None else None,
                     'note':'; '.join(missing)}

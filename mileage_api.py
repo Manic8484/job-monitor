@@ -277,7 +277,7 @@ def calculate_day(day,api_key):
             if not ref:
                 ref='UNASSIGNED:'+jobref # Review exception, not a payable agent
             grouped.setdefault(ref,[]).append((stops[0],filtered))
-        stats={'calculated':0,'review':0,'approved_skipped':0,'errors':[]}
+        stats={'calculated':0,'review':0,'approved_skipped':0,'obsolete_removed':0,'approved_reassignment_warnings':0,'errors':[]}
         for ref,job_batches in grouped.items():
             if ref in approved:
                 stats['approved_skipped']+=1
@@ -344,6 +344,37 @@ def calculate_day(day,api_key):
             if missing:
                 stats['review']+=1
                 stats['errors'].append({'driver_reference':ref,'details':missing})
+
+        # Reconcile this date against the CURRENT Freedom allocations. A driver
+        # who no longer has any qualifying viewing jobs must not retain an old
+        # payable DRAFT/REVIEW record (e.g. after reassignment or cancellation).
+        # This is deliberately done in the same transaction as recalculation.
+        current_subjects = list(grouped)
+        cur.execute('''SELECT id, subject_key
+                       FROM public.job_reporting_results
+                       WHERE reporting_code=1
+                         AND result_scope='AGENT_DAY'
+                         AND reporting_date=%s
+                         AND status='APPROVED'
+                         AND NOT (subject_key = ANY(%s::text[]))''',
+                    (day, current_subjects))
+        for row in cur.fetchall():
+            stats['approved_reassignment_warnings'] += 1
+            stats['errors'].append({
+                'driver_reference': row['subject_key'],
+                'details': ['APPROVED result has no qualifying jobs in the current schedule; manual review required']
+            })
+        cur.execute('''DELETE FROM public.job_reporting_results
+                       WHERE reporting_code=1
+                         AND result_scope='AGENT_DAY'
+                         AND reporting_date=%s
+                         AND status IN ('DRAFT','REVIEW')
+                         AND NOT (subject_key = ANY(%s::text[]))
+                       RETURNING id, subject_key''',
+                    (day, current_subjects))
+        removed = cur.fetchall()
+        stats['obsolete_removed'] = len(removed)
+        # The result-jobs link table has ON DELETE CASCADE on result_id.
         return stats
 
 

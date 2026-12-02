@@ -682,13 +682,16 @@ def freedom_email():
             )
 
             # Keep the viewing-agent directory aligned with new Freedom driver IDs.
-            # Only the relevant VSP2/account 8 jobs create viewing-agent records.
+            # All viewing tariffs on account 8 maintain the agent register.
             # Home postcode and mileage rate are deliberately never touched here:
             # they are maintained through the Excel client.
+           
             driver_reference = (parsed.get("driver_reference") or "").strip()
+
             if (driver_reference
-                    and (parsed.get("account_ref") or "").strip() == "8"
-                    and (parsed.get("vehicle_code") or "").strip().upper() == "VSP2"):
+                and (parsed.get("account_ref") or "").strip() == "8"
+                and (parsed.get("vehicle_code") or "").strip().upper()
+                in {"VSP", "VSP2", "VAP", "VAP2", "VIP", "VIP2"}):
                 cur.execute(
                     """
                     INSERT INTO public.viewing_agents (

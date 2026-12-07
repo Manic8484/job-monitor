@@ -1,287 +1,258 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-
-<title>Viewings Progress</title>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ board_title }} — Job Monitor</title>
 <style>
-body{font-family:Arial,sans-serif;margin:0;background:#f4f5f7;color:#1f2937}.page{padding:18px}
-.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:14px}
-h1{margin:0;font-size:24px}.date-form{display:flex;gap:8px;align-items:center}.date-form input,.date-form button{font-size:14px;padding:7px 9px}
-.topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}.sign-out-btn{border:1px solid #cbd1d8;background:#fff;color:#374151;padding:8px 12px;border-radius:5px;cursor:pointer;font-size:13px;white-space:nowrap}.sign-out-btn:hover{background:#e9edf2}.sign-out-btn:disabled{opacity:.6;cursor:wait}
-.legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 16px;font-size:13px}.legend span::before{content:"";display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid rgba(0,0,0,.15)}
-.lg-scheduled::before{background:#d7dde5}.lg-arrived::before{background:#8ec5ff}.lg-awaiting::before{background:#f7d889}.lg-overdue::before{background:#ef9a9a}.lg-complete::before{background:#70c98e}
-.board{background:white;border:1px solid #d7dbe0;border-radius:8px;overflow-x:auto}.grid{min-width:1100px}.time-row,.agent-row{display:grid;grid-template-columns:95px 1fr}
-.time-row{border-bottom:1px solid #cbd1d8;background:#fafafa;position:sticky;top:0;z-index:5}.agent-label{padding:10px 8px;font-weight:bold;border-right:1px solid #d7dbe0;background:#fafafa;display:flex;align-items:center;justify-content:center}
-.agent-row .agent-label{flex-direction:column;gap:3px;text-align:center;min-width:0}.agent-firstname{font-size:12px;font-weight:normal;color:#596475;overflow-wrap:anywhere;max-width:100%}
-.timeline{position:relative;min-height:78px}.agent-row{border-bottom:1px solid #e4e7eb}.tick{position:absolute;top:0;bottom:0;border-left:1px solid #e2e5e9;pointer-events:none}.tick-label{position:absolute;top:8px;transform:translateX(-50%);font-size:11px;color:#5f6874;white-space:nowrap}
-.now-line{position:absolute;top:0;bottom:0;width:2px;background:#d00000;z-index:4;pointer-events:none;display:none}.now-line::before{content:"";position:absolute;top:0;left:-4px;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #d00000}
-.viewing{position:absolute;top:8px;height:60px;border-radius:5px;border:1px solid rgba(0,0,0,.18);padding:5px 6px;box-sizing:border-box;overflow:hidden;cursor:pointer;font-size:11px;line-height:1.2;min-width:52px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-.viewing strong{font-size:13px}.card-flags{display:flex;gap:7px;white-space:nowrap;font-size:10px;margin-top:2px;align-items:center}.card-flags span{font-weight:600}.scheduled{background:#d7dde5}.arrived{background:#8ec5ff}.awaiting-close{background:#f7d889}.arrival-overdue{background:#ef9a9a}.complete{background:#70c98e}.empty{padding:28px;text-align:center;color:#667085}
-dialog{width:min(680px,90vw);border:0;border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:0}dialog::backdrop{background:rgba(0,0,0,.35)}.modal-head{padding:16px 18px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center}.modal-body{padding:18px}.detail-grid{display:grid;grid-template-columns:145px 1fr;gap:9px 12px;font-size:14px}.detail-grid .label{font-weight:bold;color:#4b5563}.close-btn{border:0;background:transparent;font-size:24px;cursor:pointer}.hint{font-size:12px;color:#667085;margin-top:8px}
-.manual-action{margin-top:18px;padding:14px;border:1px solid #d7dbe0;border-radius:8px;background:#fafafa}
-.manual-action label{display:flex;align-items:flex-start;gap:9px;font-size:14px;font-weight:bold}
-.manual-action input{margin-top:2px}
-.manual-action .action-note{margin:7px 0 0 25px;font-size:12px;color:#667085}
-.manual-action .action-buttons{display:flex;justify-content:flex-end;margin-top:12px}
-.manual-action button{padding:7px 12px;cursor:pointer}
-.manual-action button:disabled{cursor:not-allowed;opacity:.55}
-.action-error{margin-top:8px;color:#b42318;font-size:12px}
+:root{--red:#dc2626;--amber:#f59e0b;--blue:#2563eb;--green:#16a34a;--grey:#6b7280}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#eef1f5;color:#17202a}
+html{width:100%;min-height:100%;display:block}body{display:block!important;width:100%;min-height:100vh}header{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;background:#fff;border-bottom:1px solid #ddd;padding:10px 16px}
+h1{margin:0;font-size:21px;flex:0 1 auto}.board-picker{font:inherit;padding:6px 9px;border:1px solid #ccd3dd;border-radius:6px;background:#fff;max-width:220px}.controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}.controls a,.controls input{padding:6px 9px;border:1px solid #ccd3dd;border-radius:6px;background:#fff;color:#17202a;text-decoration:none;font:inherit}
+.wrap{display:block;width:100%;max-width:none;margin:0;padding:14px}.legend{display:flex;gap:14px;margin-bottom:9px;font-size:12px}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.board-row{display:grid;width:100%;min-width:0;grid-template-columns:220px minmax(0,1fr);gap:12px}.board-row.planning-only{grid-template-columns:1fr}
+.active-column{background:#fff;border:1px solid #d8dee8;border-radius:9px;padding:9px;min-height:500px}.active-title{font-size:13px;font-weight:bold;margin-bottom:8px}.active-stack{display:flex;flex-direction:column;gap:8px}
+.timeline-wrap{min-width:0;width:100%}
+.timeline-ruler{position:sticky;top:0;z-index:20;height:28px;background:#fff;border:1px solid #d8dee8;border-radius:9px 9px 0 0;box-shadow:0 2px 4px rgba(0,0,0,.08)}
+.timeline{width:100%;position:relative;background:#fff;border:1px solid #d8dee8;border-top:0;border-radius:0 0 9px 9px;overflow:hidden;margin-bottom:10px}
+.grid{position:absolute;top:0;bottom:0;border-left:1px solid #e0e5ec}
+.timeline-rows{position:relative;padding-top:20px;padding-bottom:170px}
+.timeline-row{position:relative;height:64px}.tick{position:absolute;top:7px;transform:translateX(-50%);font-size:10px;color:#475467;font-weight:600;white-space:nowrap}
+.op-line{position:absolute;height:4px;border-radius:3px;background:#93a4b8;z-index:1}.marker{position:absolute;width:12px;height:12px;border-radius:50%;background:#111827;border:2px solid #fff;box-shadow:0 0 0 1px #111827;transform:translate(-50%,-50%);z-index:3}
+.marker-label{position:absolute;transform:translate(-50%,-145%);white-space:nowrap;font-size:10px;font-weight:bold;background:#fff;padding:2px 4px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.12);z-index:4}
+.card{position:absolute;width:max-content;min-width:128px;min-height:46px;border-radius:7px;padding:5px 7px;box-shadow:0 2px 5px rgba(0,0,0,.18);cursor:pointer;z-index:5;border:2px solid rgba(0,0,0,.12);font-size:11px;line-height:1.08}
+.active-column .card{position:relative;left:auto!important;top:auto!important;width:100%!important;min-width:0;white-space:normal}.active-column .card strong,.active-column .card .sub,.active-column .card .journey{white-space:normal}.card strong{display:block;font-size:13px;line-height:1.05;margin-right:28px;white-space:nowrap}.sub{display:block;font-size:10px;margin-top:2px;white-space:nowrap}.tiny{display:block;font-size:10px;margin-top:4px;font-weight:bold}
+.unallocated{background:var(--red);color:#fff}.active{background:var(--amber);color:#111827}.future{background:var(--blue);color:#fff}.complete{background:var(--green);color:#fff}.cancelled{background:var(--grey);color:#fff}
+.lookahead{width:100%;margin-top:24px;background:#fff;border:1px solid #d8dee8;border-radius:9px;padding:10px}.lookahead-title{font-size:13px;font-weight:bold;margin-bottom:8px}.lookahead-days{display:grid;grid-template-columns:repeat(10,minmax(80px,1fr));gap:6px}
+.day-box{display:block;text-decoration:none;color:#17202a;background:#fff;border:2px solid #d8dee8;border-radius:7px;padding:8px 6px;text-align:center;min-height:58px}.day-box.has-movements{background:#2563eb;color:#fff;border-color:#1d4ed8}.day-box.selected{outline:3px solid #111827;outline-offset:1px}.day-box.today{box-shadow:inset 0 0 0 2px #16a34a}
+.day-name{font-size:11px;font-weight:bold;text-transform:uppercase}.day-date{font-size:15px;font-weight:bold;margin-top:2px}.day-count{font-size:10px;margin-top:3px}
+dialog{border:0;border-radius:10px;width:min(900px,92vw);padding:0}.mh{display:flex;justify-content:space-between;padding:12px 14px;border-bottom:1px solid #eee}.mb{padding:14px}.close{border:0;background:none;font-size:24px}.grid2{display:grid;grid-template-columns:160px 1fr;gap:6px 10px;font-size:13px}.lab{font-weight:bold;color:#475467}
+.state-box{display:flex;gap:22px;align-items:center;margin:14px 0;padding:10px;border:1px solid #dde3ea;border-radius:8px;background:#f8fafc}.state-box label{font-weight:bold;display:flex;gap:7px;align-items:center}.state-box input{width:18px;height:18px}.save-state{margin-left:auto;padding:7px 12px;border:0;border-radius:6px;background:#111827;color:#fff;font-weight:bold;cursor:pointer}
+.job-block{border:1px solid #dde3ea;border-radius:8px;padding:9px;margin-top:10px}.job-head{display:flex;justify-content:space-between;font-weight:bold}
+table{width:100%;border-collapse:collapse;margin-top:9px;font-size:12px}th,td{padding:5px;border-bottom:1px solid #eee;text-align:left}
+@media(max-width:1200px){.lookahead-days{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:780px){header{align-items:flex-start;flex-direction:column}.controls{margin-left:0;justify-content:flex-start}.board-row{grid-template-columns:160px minmax(0,1fr)}.lookahead-days{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-.report-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.report-actions a,.report-actions button{padding:8px 10px;background:#fff;border:1px solid #cbd1d8;border-radius:5px;color:#1f2937;font:inherit;text-decoration:none;cursor:pointer}.report-actions [hidden]{display:none}#property-panel article{border:1px solid #ddd;padding:12px;margin:8px 0;border-radius:6px}#property-panel dt{font-weight:bold}#property-panel dd{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}dialog{max-height:90vh;overflow:auto}
-.additional-details{margin:14px 0 8px;border-top:1px solid #e5e7eb;padding-top:10px}.additional-details summary{cursor:pointer;font-size:13px;font-weight:600;color:#4b5563}.additional-details .detail-grid{margin-top:12px}.detail-grid>div{overflow-wrap:anywhere}
-</style>
-</head>
-<body>
-<div class="page">
-<div class="topbar">
-<div><h1>Viewings Progress — {{ selected_date.strftime("%d %b %Y") }}</h1><div class="hint">Auto-refreshes every 30 seconds. Double-click a viewing for details.</div></div>
-<div class="topbar-actions">
-{% if report_permissions() %}<a class="sign-out-btn" href="{{ url_for('property_reporting.hub') }}" target="_blank" rel="noopener" style="text-decoration:none">Viewings hub</a>{% endif %}
-{% if 'VIEWINGS_PERFORMANCE' in report_permissions() %}<a class="sign-out-btn" href="{{ url_for('property_reporting.performance') }}" target="_blank" rel="noopener" style="text-decoration:none">Agent performance</a>{% endif %}
-{% if 'VIEWINGS_PROPERTY' in report_permissions() %}<a class="sign-out-btn" href="{{ url_for('property_reporting.property_register') }}" target="_blank" rel="noopener" style="text-decoration:none">Property register</a>{% endif %}
-<form class="date-form" method="get"><input type="date" name="date" value="{{ selected_date.isoformat() }}"><button type="submit">Load</button></form>
-<button type="button" class="sign-out-btn" id="sign-out-btn">Sign out</button>
-</div>
-</div>
-<div class="legend"><span class="lg-scheduled">Scheduled</span><span class="lg-arrived">Arrived</span><span class="lg-awaiting">Awaiting closure / reports</span><span class="lg-overdue">Arrival overdue</span><span class="lg-complete">Completed</span></div>
-<div class="board"><div class="grid">
-<div class="time-row"><div class="agent-label">Agent</div><div class="timeline">
-{% for tick in ticks %}<div class="tick" style="left:{{ tick.left_pct }}%"></div><div class="tick-label" style="left:{{ tick.left_pct }}%">{{ tick.label }}</div>{% endfor %}
-{% if show_now_line %}<div class="now-line js-now-line"></div>{% endif %}
-</div></div>
-{% if agents %}
-{% for agent,items in agents.items() %}
-<div class="agent-row"><div class="agent-label"><span>{{ agent }}</span>{% if items[0].agent_firstname %}<span class="agent-firstname">{{ items[0].agent_firstname }}</span>{% endif %}</div><div class="timeline">
-{% for tick in ticks %}<div class="tick" style="left:{{ tick.left_pct }}%"></div>{% endfor %}
-{% if show_now_line %}<div class="now-line js-now-line"></div>{% endif %}
-{% for v in items %}
-<div class="viewing {{ v.status_class }}" style="left:{{ v.left_pct }}%;width:{{ v.width_pct }}%" ondblclick='openDetails({{ v.modal|tojson }})' title="{{ v.status_label }} — double-click for details">
-<strong>Lot {{ v.lot }}</strong><br>{{ v.scheduled_start.strftime("%H:%M") if v.scheduled_start else "" }}{% if v.scheduled_end %}–{{ v.scheduled_end.strftime("%H:%M") }}{% endif %}
-<div class="card-flags"><span title="Verified viewer reports">👥 {% if v.attendance_state == 'REPORTED' %}{{ v.display_viewer_total }}{% elif v.attendance_state == 'ZERO_CONFIRMED' %}0{% else %}—{% endif %} viewers</span><span title="Property report">{% if v.display_property_check %}✓ Property{% else %}○ Property{% endif %}</span></div>
-</div>
-{% endfor %}
-</div></div>
-{% endfor %}
-{% else %}<div class="empty">No active monitored viewings for this date.</div>{% endif %}
-</div></div>
-</div>
-<dialog id="details">
-<div class="modal-head">
-  <strong id="modal-title">Viewing Details</strong>
-  <button class="close-btn" onclick="document.getElementById('details').close()">×</button>
-</div>
-<div class="modal-body">
-  <div class="detail-grid" id="detail-grid"></div>
-  <details class="additional-details" id="additional-details"><summary>Additional details</summary><div class="detail-grid" id="additional-grid"></div></details>
-  {% set grants = report_permissions() %}
-  {% if 'VIEWINGS_PROPERTY' in grants or 'VIEWINGS_ATTENDEES' in grants %}
-  <div class="report-actions">
-    {% if 'VIEWINGS_PROPERTY' in grants %}<button id="property-toggle" type="button" aria-expanded="false">Current property report</button><a id="property-history" target="_blank" rel="noopener noreferrer" hidden>Property history</a><a id="client-listing" target="_blank" rel="noopener noreferrer" hidden>Client listing</a>{% endif %}
-    {% if 'VIEWINGS_ATTENDEES' in grants %}<a id="lot-attendees" target="_blank" rel="noopener noreferrer" hidden>Viewing attendees</a>{% endif %}
-  </div>
-  <section id="property-panel" hidden aria-live="polite"></section>
+/* Timeline cards are positioned by time; only active-stack cards are relative. */
+.timeline-row > .card{position:absolute}
+.active-column .card{position:relative}
+.card .journey{display:block;font-size:10px;margin-top:3px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.card .intl-badge{
+  position:absolute;right:6px;top:6px;
+  display:flex;align-items:center;gap:3px;
+  padding:2px 5px;border-radius:10px;
+  background:rgba(255,255,255,.92);color:#111827;
+  font-size:8px;font-weight:800;line-height:1;
+  box-shadow:0 1px 2px rgba(0,0,0,.18)
+}
+.card .intl-badge .globe{font-size:11px}
+
+.job-summary-top{margin:12px 0 14px;border:1px solid #dde3ea;border-radius:8px;padding:10px;background:#f8fafc}
+.job-summary-top .job-head{display:flex;justify-content:space-between;gap:12px;font-weight:bold;margin-bottom:6px}
+.job-summary-top .line{margin-top:4px}
+</style></head><body>
+<header><h1>{{ board_title }} — {{ selected_date.strftime('%d %b %Y') }}</h1><div class="controls"><label for="board-picker">Board</label><select class="board-picker" id="board-picker" aria-label="Monitoring board" onchange="window.location=this.value+window.location.search">{% for key, config in available_boards.items() %}<option value="{{ config.path }}" {% if key == board_key %}selected{% endif %}>{{ config.title }}</option>{% endfor %}</select><a href="{{ board_path }}?date={{ prev_date.isoformat() }}">Previous</a><a href="{{ board_path }}">Today</a><a href="{{ board_path }}?date={{ next_date.isoformat() }}">Next</a><input type="date" value="{{ selected_date.isoformat() }}" onchange="window.location=this.dataset.boardPath+'?date='+encodeURIComponent(this.value)" data-board-path="{{ board_path }}"></div></header>
+<div class="wrap">
+<div class="legend"><span><i class="sw" style="background:#dc2626"></i>Unallocated / at risk</span><span><i class="sw" style="background:#f59e0b"></i>Active</span><span><i class="sw" style="background:#2563eb"></i>Future</span><span><i class="sw" style="background:#16a34a"></i>Complete</span><span style="margin-left:auto;font-weight:bold">{{ planned_count }} planned job{% if planned_count != 1 %}s{% endif %}</span></div>
+<div class="board-row {% if not show_active_column %}planning-only{% endif %}">
+{% if show_active_column %}
+<aside class="active-column"><div class="active-title">Active monitoring</div><div class="active-stack">
+{% for op in active_operations %}
+<div class="card {{ op.status_class }}" onclick='openDetails({{ op|tojson }})'>
+<strong>{{ op.primary_account }}</strong>
+{% if op.international %}<span class="intl-badge"><span class="globe">🌍</span>INTL</span>{% endif %}
+<span class="sub">
+  {% if op.jobs|length == 1 %}
+    {{ op.jobs[0].job_ref }}{% if op.vehicles %} · {{ op.vehicles|join(", ") }}{% endif %}
+  {% else %}
+    {{ op.job_count }} jobs{% if op.vehicles %} · {{ op.vehicles|join(", ") }}{% endif %}
   {% endif %}
-  <div class="manual-action" id="viewer-manual-action">
-    <label>
-      <input type="checkbox" id="no-viewers-checkbox">
-      <span>No viewers attended — mark Viewer Details complete</span>
-    </label>
-    <div class="action-note" id="no-viewers-note">
-      Use this after checking with the agent when no Viewer Report will be submitted.
-    </div>
-    <div class="action-buttons">
-      <button type="button" id="save-viewer-reporting" onclick="saveViewerReporting()">Save</button>
-    </div>
-    <div class="action-error" id="viewer-action-error"></div>
-  </div>
+</span>
+{% if op.journey_text %}<span class="journey">{{ op.journey_text }}</span>{% endif %}
 </div>
-</dialog>
+{% else %}<div style="font-size:12px;color:#667085">No active monitored jobs.</div>{% endfor %}
+</div></aside>
+{% endif %}
+<div class="timeline-wrap">
+<div class="timeline-ruler">
+{% for t in ticks %}<div class="tick" style="left:{{ t.left_pct }}%">{{ t.label }}</div>{% endfor %}
+</div>
+<div class="timeline">
+{% for t in ticks %}<div class="grid" style="left:{{ t.left_pct }}%"></div>{% endfor %}
+<div class="timeline-rows">
+{% for op in timeline_operations %}
+<div class="timeline-row">
+{% if op.markers %}
+<div class="op-line" style="left:{{ op.left_pct }}%;width:{{ op.markers[-1].left_pct-op.left_pct }}%;top:24px"></div>
+{% for m in op.markers %}
+<div class="marker" style="left:{{ m.left_pct }}%;top:25px"></div>
+<div class="marker-label" style="left:{{ m.left_pct }}%;top:25px">{{ m.country_code }} {{ m.postcode }}</div>
+{% endfor %}
+{% endif %}
+<div class="card {{ op.status_class }}" style="left:{{ op.left_pct }}%;top:0" onclick='openDetails({{ op|tojson }})'>
+<strong>{{ op.primary_account }}</strong>
+{% if op.international %}<span class="intl-badge"><span class="globe">🌍</span>INTL</span>{% endif %}
+<span class="sub">
+  {% if op.jobs|length == 1 %}
+    {{ op.jobs[0].job_ref }}{% if op.vehicles %} · {{ op.vehicles|join(", ") }}{% endif %}
+  {% else %}
+    {{ op.job_count }} jobs{% if op.vehicles %} · {{ op.vehicles|join(", ") }}{% endif %}
+  {% endif %}
+</span>
+{% if op.journey_text %}<span class="journey">{{ op.journey_text }}</span>{% endif %}
+</div>
+</div>
+{% endfor %}
+</div>
+</div>
+</div></div>
+<div class="lookahead"><div class="lookahead-title">Next 10 days</div><div class="lookahead-days">
+{% for d in lookahead_days %}<a class="day-box {% if d.count > 0 %}has-movements{% endif %} {% if d.selected %}selected{% endif %} {% if d.today %}today{% endif %}" href="{{ board_path }}?date={{ d.date.isoformat() }}"><div class="day-name">{{ d.date.strftime('%a') }}</div><div class="day-date">{{ d.date.strftime('%d %b') }}</div><div class="day-count">{% if d.count > 0 %}{{ d.count }} job{% if d.count != 1 %}s{% endif %}{% else %}No jobs{% endif %}</div></a>{% endfor %}
+</div></div></div>
+<dialog id="details"><div class="mh"><strong id="mt">Job</strong><button class="close" onclick="details.close()">×</button></div><div class="mb"><div id="job-summary-top" class="job-summary-top"></div><div class="grid2" id="summary"></div><div class="state-box"><label><input type="checkbox" id="state-collected"> Collected</label><label><input type="checkbox" id="state-complete"> Complete</label><label><input type="checkbox" id="state-hidden"> Hide from presentation</label><button class="save-state" onclick="saveState()">Save</button></div><div id="jobs"></div><div id="detail-extra"></div><p id="detail-error" role="status" style="font-size:12px;color:#9b1c1c"></p></div></dialog>
 <script>
-document.getElementById("sign-out-btn").addEventListener("click", async function () {
-  const btn = this;
-  btn.disabled = true;
-  btn.textContent = "Signing out…";
+let currentJob = null;
+let detailSequence = 0;
+const detailsDialog = document.getElementById("details");
+const summaryElement = document.getElementById("summary");
+const jobsElement = document.getElementById("jobs");
+const extraElement = document.getElementById("detail-extra");
+const errorElement = document.getElementById("detail-error");
+const saveButton = document.querySelector(".save-state");
+function fmt(v) {
+  if (v === null || v === undefined || v === "") return "—";
+  if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/.test(v)) {
+    const d = new Date(v);
+    if (!isNaN(d)) return d.toLocaleString("en-GB", {hour12:false});
+  }
+  return String(v);
+}
+function el(tag, text, className) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = fmt(text);
+  return node;
+}
+function addField(container, label, value) {
+  container.append(el("div", label, "lab"), el("div", value));
+}
+function displayStops(stops) {
+  jobsElement.replaceChildren();
+  const block = el("div", undefined, "job-block");
+  block.append(el("strong", "Stops"));
+  const table = document.createElement("table");
+  const thead = document.createElement("thead");
+  const heading = document.createElement("tr");
+  for (const col of ["Stop", "Type", "Location", "Required", "Completed"]) heading.append(el("th", col));
+  thead.append(heading);
+  const tbody = document.createElement("tbody");
+  for (const stop of stops || []) {
+    const row = document.createElement("tr");
+    const location = [stop.address_name, stop.address_line_1, stop.postcode, stop.country_code || stop.country].filter(Boolean).join(", ");
+    for (const val of [stop.drop_order, stop.drop_type, location || stop.postcode, fmt(stop.required_from), fmt(stop.date_completed)]) row.append(el("td", val));
+    tbody.append(row);
+  }
+  if (!tbody.children.length) {
+    const td = el("td", "No stops available"); td.colSpan = 5;
+    const row = document.createElement("tr"); row.append(td); tbody.append(row);
+  }
+  table.append(thead, tbody);
+  block.append(table); jobsElement.append(block);
+}
+function renderJob(job, stops, notes, media) {
+  const driverName = [job.driver_firstname, job.driver_lastname].filter(Boolean).join(" ") || job.agent_name || "";
+  const driverCode = job.driver_callsign || job.agent_code || "UNALLOCATED";
+  document.getElementById("mt").textContent = (job.account_name || "Job") + " — " + job.job_ref;
+  const top = document.getElementById("job-summary-top");
+  top.replaceChildren();
+  const heading = el("div", undefined, "job-head");
+  heading.append(el("span", "Job " + job.job_ref), el("span", [driverCode, driverName].filter(Boolean).join(" · ")));
+  top.append(heading, el("div", [job.vehicle_code, job.vehicle_description].filter(Boolean).join(" · ") || "No vehicle", "line"));
+  top.append(el("div", "Goods: " + fmt(job.goods), "line"));
+  summaryElement.replaceChildren();
+  for (const [label, value] of [
+    ["Account", job.account_name], ["Booked", fmt(job.booked_at)],
+    ["Freedom status", job.freedom_status],
+    ["Special instructions", job.special_instructions],
+    ["Despatch instructions", job.despatch_instructions]
+  ]) addField(summaryElement, label, value);
+  displayStops(stops);
+  extraElement.replaceChildren();
+  const notesBlock = el("div", undefined, "job-block");
+  notesBlock.append(el("strong", "Notes (" + (notes || []).length + ")"));
+  if (!notes || !notes.length) notesBlock.append(el("p", "No notes"));
+  for (const note of notes || []) {
+    const item = el("div", undefined, "detail-note");
+    item.style.cssText = "padding:7px 0;border-bottom:1px solid #eee;white-space:pre-wrap;font-size:12px";
+    item.append(el("strong", [note.source, note.sender, fmt(note.received_at || note.created_at)].filter(Boolean).join(" · ")));
+    item.append(el("div", note.note_text || note.subject || "—"));
+    notesBlock.append(item);
+  }
+  extraElement.append(notesBlock);
+  const mediaBlock = el("div", undefined, "job-block");
+  mediaBlock.append(el("strong", "Media (" + (media || []).length + ")"));
+  if (!media || !media.length) mediaBlock.append(el("p", "No media"));
+  for (const item of media || []) {
+    const line = document.createElement("div"); line.style.cssText = "margin-top:8px;font-size:12px";
+    const link = el("a", item.original_filename || item.caption || "Open attachment");
+    link.href = item.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+    line.append(link, el("span", " · " + (item.source || "Media")));
+    mediaBlock.append(line);
+  }
+  extraElement.append(mediaBlock);
+}
+async function openDetails(op) {
+  const j = (op.jobs || [])[0];
+  const ref = op.job_ref || (j && j.job_ref);
+  if (!ref) { alert("This card has no job reference"); return; }
+  currentJob = String(ref);
+  const sequence = ++detailSequence;
+  errorElement.textContent = "Loading job details…";
+  document.getElementById("state-collected").checked = !!op.manual_collected;
+  document.getElementById("state-complete").checked = !!op.manual_complete;
+  document.getElementById("state-hidden").checked = !!op.presentation_hidden;
+  // Render board data immediately while the detailed record loads.
+  renderJob({job_ref:ref, account_name:op.primary_account, driver_callsign:j?.driver_callsign,
+    agent_code:j?.agent_code, agent_name:j?.driver_name, vehicle_code:j?.vehicle,
+    vehicle_description:j?.vehicle_description, goods:j?.goods, booked_at:j?.booked_at,
+    freedom_status:j?.freedom_status,
+    special_instructions:j?.special_instructions, despatch_instructions:j?.despatch_instructions}, j?.stops || [], [], []);
+  if (!detailsDialog.open) detailsDialog.showModal();
   try {
-    const response = await fetch("/auth/logout", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: {"Accept": "application/json"}
-    });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    window.location.replace("/auth/login");
+    const response = await fetch("/api/job-board/" + encodeURIComponent(ref), {cache:"no-store"});
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || "Detail request failed");
+    if (sequence !== detailSequence || currentJob !== String(ref) || !detailsDialog.open) return;
+    renderJob(data.job, data.stops, data.notes, data.media);
+    errorElement.textContent = "";
   } catch (err) {
-    btn.disabled = false;
-    btn.textContent = "Sign out";
-    alert("Sign out failed (" + err.message + "). Please try again.");
+    if (sequence === detailSequence && detailsDialog.open) errorElement.textContent = "Additional details unavailable: " + err.message + ". Showing board data.";
   }
-});
-const BOARD_START=new Date({{ board_start_iso|tojson }}),BOARD_END=new Date({{ board_end_iso|tojson }});
-function updateNowLine(){const lines=document.querySelectorAll(".js-now-line");if(!lines.length)return;const now=new Date(),pct=((now-BOARD_START)/(BOARD_END-BOARD_START))*100;lines.forEach(line=>{if(pct<0||pct>100){line.style.display="none"}else{line.style.left=pct+"%";line.style.display="block"}})}
-updateNowLine();setInterval(updateNowLine,30000);
-function fmt(v){return(v===null||v===undefined||v==="")?"—":String(v)}
-function displayTime(v){return v?String(v).slice(0,5):"—"}
-function displayTimestamp(v){
-  if(!v)return "—";
-  let iso=String(v).replace(' ','T');
-  // Database timestamps include offsets; naive legacy values are displayed as local wall time.
-  if(!/(Z|[+-]\d{2}:?\d{2})$/i.test(iso)){
-    const m=iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/);
-    if(m)return m[4]+' ('+m[3]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(m[2])-1]+' '+m[1].slice(2)+')';
-  }
-  const d=new Date(iso);if(Number.isNaN(d.getTime()))return fmt(v);
-  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(p=>[p.type,p.value]));
-  return `${parts.hour}:${parts.minute} (${parts.day} ${parts.month} ${parts.year})`;
 }
-function yesNo(v){return v===true?"Yes":v===false?"No":"—"}
-function propertyReportText(v){
-  if(!v.display_property_check)return "Missing";
-  const received=v.display_property_received_at || v.property_report_received_at;
-  return received?"Received — "+displayTimestamp(received):"Received";
-}
-function viewerReportText(v){
-  const count=Number(v.matched_viewer_count||0);
-  if(v.effective_viewer_complete){
-    const method=v.effective_viewer_method==="CLOSED_WITH_FORMS"?"closure + verified forms":
-      v.effective_viewer_method==="MANUAL_NO_ATTENDEES"?"no attendees confirmed":"manual confirmation";
-    return count+" received — Complete ("+method+")";
-  }
-  return count+" received — Incomplete";
-}
-let currentViewing=null;
-// Preserve an open operational modal; refresh when it is closed.
-setInterval(()=>{if(!document.getElementById('details').open)window.location.reload()},30000);
-let propertyRequest=0;
-function reportLinks(v){
-  propertyRequest++;
-  const panel=document.getElementById('property-panel'),toggle=document.getElementById('property-toggle');
-  if(panel){panel.hidden=true;panel.replaceChildren();}
-  if(toggle)toggle.setAttribute('aria-expanded','false');
-  const link=(id,url)=>{const a=document.getElementById(id);if(!a)return;a.hidden=!url;if(url)a.href=url;else a.removeAttribute('href');};
-  link('property-history',v.lot_id?'/properties/'+encodeURIComponent(v.lot_id):null);
-  link('lot-attendees',v.lot_id?'/properties/'+encodeURIComponent(v.lot_id)+'/attendees':null);
-  link('client-listing',null);
-  if(toggle)loadProperty(v,false);
-}
-async function loadProperty(v,show){
-  const panel=document.getElementById('property-panel'),toggle=document.getElementById('property-toggle');
-  if(!panel||!toggle)return;
-  const generation=++propertyRequest;
-  if(show){panel.hidden=false;toggle.setAttribute('aria-expanded','true');panel.textContent='Loading property report…';}
-  try{
-    const response=await fetch('/api/viewings/'+encodeURIComponent(v.id)+'/property-report',{headers:{Accept:'application/json'},cache:'no-store'});
-    if(!response.ok)throw Error('HTTP '+response.status);
-    const data=await response.json();if(generation!==propertyRequest)return;
-    const link=document.getElementById('client-listing');
-    if(link){link.hidden=!data.listing_url;if(data.listing_url)link.href=data.listing_url;else link.removeAttribute('href');}
-    if(!show)return;
-    panel.replaceChildren();
-    if(!data.reports.length){panel.textContent='No matched property report received.';return;}
-    for(const r of data.reports){const article=document.createElement('article');const heading=document.createElement('strong');heading.textContent='Submitted at '+displayTimestamp(r.submitted_at);article.append(heading);const dl=document.createElement('dl');for(const [label,value] of r.fields){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=fmt(value);dl.append(dt,dd);}article.append(dl);panel.append(article);}
-  }catch(e){if(generation===propertyRequest&&show)panel.textContent='Unable to load property report: '+e.message;}
-}
-const propertyToggle=document.getElementById('property-toggle');
-if(propertyToggle)propertyToggle.addEventListener('click',()=>{const panel=document.getElementById('property-panel');if(!panel.hidden){propertyRequest++;panel.hidden=true;propertyToggle.setAttribute('aria-expanded','false');}else if(currentViewing)loadProperty(currentViewing,true);});
-function openDetails(v){
-  currentViewing=v;
-  reportLinks(v);
-  document.getElementById("modal-title").textContent="Lot "+fmt(v.lot)+" — "+fmt(v.status_label);
-
-  const rows=[
-    ["Agent",v.agent_firstname ? fmt(v.agent_callsign)+" — "+v.agent_firstname : v.agent_callsign],
-    ["Address",v.address],
-    ["Scheduled",displayTime(v.scheduled_start)+" to "+displayTime(v.scheduled_end)],
-    ["Access",v.access],
-    ["Access Notes",v.access_notes],
-    ["Comments",v.comments],
-    ["Tariff",v.tariff],
-    ["Partner",v.partner],
-    ["Freedom docket / stop",v.freedom_stop_id || v.freedom_job_ref],
-    ["Arrival Event",displayTimestamp(v.arrival_event_at)],
-    ["Completion Event",displayTimestamp(v.completion_event_at)],
-    ["Property Report",propertyReportText(v)],
-    ["Viewer Reports",viewerReportText(v)],
-    ["Viewer total",v.attendance_state==="REPORTED"?v.display_viewer_total:(v.attendance_state==="ZERO_CONFIRMED"?0:"Not yet confirmed")],
-    ["Manual Note",v.manual_note]
-  ];
-
-  const additionalRows=[
-    ["Excel job ref",v.source_job_ref],
-    ["Viewer Reporting Complete",yesNo(v.effective_viewer_complete)],
-    ["Viewer Reporting Completed",displayTimestamp(v.effective_viewer_completed_at)],
-    ["Viewer Reporting By",v.effective_viewer_completed_by],
-  ];
-  document.getElementById("additional-details").open=false;
-  function renderRows(id, data){
-  const grid=document.getElementById(id);
-  grid.replaceChildren();
-  for(const [label,value] of data){
-    const l=document.createElement("div");
-    l.className="label";
-    l.textContent=label;
-    const val=document.createElement("div");
-    val.textContent=fmt(value);
-    grid.appendChild(l);
-    grid.appendChild(val);
-  }
-  }
-  renderRows("detail-grid", rows);
-  renderRows("additional-grid", additionalRows);
-
-  const cb=document.getElementById("no-viewers-checkbox");
-  const save=document.getElementById("save-viewer-reporting");
-  const note=document.getElementById("no-viewers-note");
-  const error=document.getElementById("viewer-action-error");
-  const count=Math.max(Number(v.matched_viewer_count||0),Number(v.viewer_report_count||0),Number(v.display_viewer_total||0));
-  const method=v.viewer_reports_completion_method;
-
-  error.textContent="";
-  cb.checked=(method==="MANUAL_NO_ATTENDEES" && count===0);
-
-  if(count>0 || method==="AUTO_FORM"){
-    cb.disabled=true;
-    save.disabled=true;
-    note.textContent="Viewer Report received; no manual no-attendees override is required.";
-  }else{
-    cb.disabled=false;
-    save.disabled=false;
-    note.textContent="Use this after checking with the agent when no Viewer Report will be submitted.";
-  }
-
-  document.getElementById("details").showModal();
-}
-
-async function saveViewerReporting(){
-  if(!currentViewing)return;
-
-  const cb=document.getElementById("no-viewers-checkbox");
-  const save=document.getElementById("save-viewer-reporting");
-  const error=document.getElementById("viewer-action-error");
-
-  error.textContent="";
-  save.disabled=true;
-
-  try{
-    const response=await fetch("/viewings/"+currentViewing.id+"/viewer-reporting",{
-      method:"POST",
-      headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({complete:cb.checked})
+async function saveState() {
+  if (!currentJob || saveButton.disabled) return;
+  saveButton.disabled = true;
+  saveButton.textContent = "Saving…";
+  errorElement.textContent = "";
+  try {
+    const response = await fetch("/jobs/" + encodeURIComponent(currentJob) + "/presentation-state", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({collected:document.getElementById("state-collected").checked,
+        complete:document.getElementById("state-complete").checked,
+        hidden:document.getElementById("state-hidden").checked})
     });
-
-    const result=await response.json();
-
-    if(!response.ok || !result.ok){
-      throw new Error(result.error || ("HTTP "+response.status));
-    }
-
+    const data = await response.json();
+    if (!response.ok || !data.ok) throw new Error(data.error || "Could not save job state");
     window.location.reload();
-  }catch(err){
-    error.textContent="Unable to save: "+err.message;
-    save.disabled=false;
+  } catch (err) {
+    errorElement.textContent = "Save failed: " + err.message;
+    saveButton.disabled = false;
+    saveButton.textContent = "Save";
   }
 }
+detailsDialog.addEventListener("close", () => {detailSequence++;currentJob=null;});
 </script>
-</body>
-</html>
+<script>
+setTimeout(function () {
+    window.location.reload();
+}, 300000);
+</script>
 
+</body></html>

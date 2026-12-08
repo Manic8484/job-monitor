@@ -10,7 +10,7 @@ import ipaddress
 import re
 from datetime import datetime, timezone
 from functools import wraps
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse, urlsplit
 
 import firebase_admin
 from firebase_admin import auth as firebase_auth
@@ -103,19 +103,44 @@ def require_origin():
         abort(403)
 
 
+def is_board_page(path):
+    return (path in ('/', '/board', '/board/nhs', '/warehouse-tasks')
+            or re.fullmatch(r'/warehouse-tasks/[^/]+', path) is not None)
+
+
+def safe_board_destination(value):
+    """Only permit local, known board pages as post-login destinations."""
+    fallback = url_for('board')
+    if not isinstance(value, str) or not value.startswith('/') or len(value) > 4096:
+        return fallback
+    if value.startswith('//') or '\\' in value or any(ord(c) < 32 or ord(c) == 127 for c in value):
+        return fallback
+    try:
+        parsed = urlsplit(value)
+    except ValueError:
+        return fallback
+    if parsed.scheme or parsed.netloc or parsed.fragment or not is_board_page(parsed.path):
+        return fallback
+    # Reject encoded separators, dot segments and other ambiguous path forms.
+    if '%' in parsed.path or any(part in ('.', '..') for part in parsed.path.split('/')):
+        return fallback
+    return parsed.path + ('?' + parsed.query if parsed.query else '')
+
+
 def init_board_auth(app):
     bp = Blueprint('board_auth', __name__)
 
     @bp.get('/auth/login')
     def login():
+        destination = safe_board_destination(request.args.get('next'))
         if getattr(g, 'board_user', None):
-            return redirect(url_for('board'))
+            return redirect(destination)
         config = {key: os.environ.get('FIREBASE_WEB_' + env, '') for key, env in [
             ('apiKey', 'API_KEY'), ('authDomain', 'AUTH_DOMAIN'),
             ('projectId', 'PROJECT_ID'), ('appId', 'APP_ID')]}
         if not all(config.values()):
             return 'Firebase web configuration is missing', 503
-        return render_template('auth_login.html', firebase_config=config)
+        return render_template('auth_login.html', firebase_config=config, destination=destination)
 
     @bp.post('/auth/session')
     def create_session():
@@ -171,7 +196,7 @@ def init_board_auth(app):
             app.logger.exception('Authentication database unavailable')
             return jsonify(error='Authentication service unavailable'), 503
         token = serializer().dumps({'uid': uid, 'board_access_logged': False})
-        response = make_response(jsonify(ok=True, redirect=url_for('board')))
+        response = make_response(jsonify(ok=True, redirect=safe_board_destination(raw.get('next'))))
         response.set_cookie(COOKIE_NAME, token, secure=True, httponly=True,
                             samesite='Lax', max_age=SESSION_SECONDS, path='/')
         return response
@@ -274,8 +299,11 @@ def init_board_auth(app):
             except (BadSignature, SignatureExpired):
                 pass
         if not isinstance(uid, str) or not uid:
-            if request.method == 'GET' and request.path in ('/', '/board', '/board/nhs'):
-                return redirect(url_for('board_auth.login'))
+            if request.method == 'GET' and is_board_page(request.path):
+                destination = quote(request.path, safe='/')
+                if request.query_string:
+                    destination += '?' + request.query_string.decode('ascii', errors='replace')
+                return redirect(url_for('board_auth.login', next=safe_board_destination(destination)))
             return jsonify(error='Authentication required'), 401
         if request.method not in ('GET', 'HEAD', 'OPTIONS'):
             require_origin()
@@ -288,7 +316,7 @@ def init_board_auth(app):
                     # not on every automatic board refresh. Permission checks
                     # still happen on every request.
                     if (request.method == 'GET'
-                            and request.path in ('/board', '/board/nhs')
+                            and is_board_page(request.path) and request.path != '/'
                             and claims.get('board_access_logged') is not True):
                         audit(conn, 'BOARD_ACCESS', user['id'])
                         g.mark_board_access_logged = True

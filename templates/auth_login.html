@@ -9,7 +9,7 @@ const btn=document.getElementById('sign-in'), message=document.getElementById('m
 btn.onclick=async()=>{btn.disabled=true;message.textContent='';try{
  const result=await signInWithPopup(auth,new GoogleAuthProvider());
  const idToken=await result.user.getIdToken();
- const response=await fetch('/auth/session',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({idToken})});
+ const response=await fetch('/auth/session',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({idToken,next:{{ destination|tojson }}})});
  const payload=await response.json();
  if(!response.ok)throw new Error(payload.error||'Sign-in failed');
  await signOut(auth);window.location.assign(payload.redirect||'/');
